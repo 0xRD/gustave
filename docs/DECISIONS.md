@@ -660,6 +660,13 @@ How:
   switcher's and this one) the most recent handler took every Gustave hot key and dropped
   the ones it did not know.
 
+Command+Shift+V as an option (user, 2026-12-21). The first device test in Mail gave a quoted
+paste and no "plain paste" line in the log: the user had pressed Command+Shift+V, Mail's
+Paste as Quotation, because Command is where Control is on Windows. The user asked for
+Command+Shift+V as well and does not use it elsewhere. It is a second switch, shown under
+the first and off by default, as it takes the key from every app; each shortcut registers on
+its own, and a refused one is named in the settings.
+
 Limits: the shortcut is matched by key position (`kVK_ANSI_V`), which is V on QWERTY and
 AZERTY, not on Dvorak. In a field under Secure Input (passwords) the posted Command+V may be refused.
 
@@ -671,6 +678,7 @@ Device checks (manual):
 - An image only on the clipboard: Control+Shift+V does nothing.
 - Option+Tab still works with the feature on (two hot key handlers).
 - Turn the feature off: Control+Shift+V reaches the front app again.
+- With Also Command+Shift+V on, it pastes plain text in Mail; turned off, Mail quotes again.
 
 ## Verified on device
 

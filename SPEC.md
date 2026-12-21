@@ -127,6 +127,9 @@ Option+Shift+Command+V, and only in apps that offer it).
 - No text on the clipboard: nothing happens.
 - Off by default; the shortcut is unregistered while off, so apps that use Control+Shift+V
   get it back.
+- Optional second shortcut, Command+Shift+V, for Windows habits (Control sits where Command
+  is on a Mac). Off by default: it takes the key from apps that use it, such as Mail's Paste
+  as Quotation.
 
 Acceptance:
 - In TextEdit (rich text), Mail or Notes, text copied from a web page pastes with the

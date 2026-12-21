@@ -8,6 +8,9 @@ public struct Settings: Equatable, Sendable {
     public var invertMouseScroll = false
     public var invertTrackpadScroll = false
     public var plainPasteEnabled = false
+    /// Command+Shift+V as well, for Windows habits (Control sits where Command is). Only
+    /// while `plainPasteEnabled` is on.
+    public var plainPasteCommandShift = false
     /// Seconds the pointer rests on a Dock icon before its window list opens.
     public var dockHoverDelay = Settings.defaultDockHoverDelay {
         didSet { dockHoverDelay = Settings.clampedDelay(dockHoverDelay) }
@@ -27,7 +30,7 @@ public struct Settings: Equatable, Sendable {
 extension Settings: Codable {
     private enum CodingKeys: String, CodingKey {
         case dockListEnabled, switcherEnabled, invertMouseScroll, invertTrackpadScroll, plainPasteEnabled
-        case dockHoverDelay
+        case plainPasteCommandShift, dockHoverDelay
     }
 
     public init(from decoder: any Decoder) throws {
@@ -43,6 +46,7 @@ extension Settings: Codable {
         invertMouseScroll = flag(.invertMouseScroll, default: invertMouseScroll)
         invertTrackpadScroll = flag(.invertTrackpadScroll, default: invertTrackpadScroll)
         plainPasteEnabled = flag(.plainPasteEnabled, default: plainPasteEnabled)
+        plainPasteCommandShift = flag(.plainPasteCommandShift, default: plainPasteCommandShift)
         // Observers do not run inside the type's own initialiser, so clamp here too.
         if let delay = try? container.decodeIfPresent(Double.self, forKey: .dockHoverDelay) {
             dockHoverDelay = Settings.clampedDelay(delay)

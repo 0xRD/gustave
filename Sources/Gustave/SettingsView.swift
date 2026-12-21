@@ -102,8 +102,16 @@ struct SettingsView: View {
                 detail: "Pastes copied text without its formatting, as on Windows.",
                 isOn: $store.settings.plainPasteEnabled
             )
-            if plainPaste.isUnavailable {
-                Note("Control+Shift+V is taken by another app.")
+            if store.settings.plainPasteEnabled {
+                SettingToggle(
+                    title: "Also Command+Shift+V",
+                    detail: "Where Control is on a Windows keyboard. Apps lose their own use of it, such as Mail's Paste as Quotation.",
+                    isOn: $store.settings.plainPasteCommandShift
+                )
+                .padding(.leading, Spacing.lg)
+            }
+            ForEach(plainPaste.unavailable, id: \.self) { shortcut in
+                Note("\(shortcut.name) is taken by another app.")
             }
             Divider()
             SettingToggle(

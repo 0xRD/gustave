@@ -4,14 +4,34 @@ import Combine
 import GustaveCore
 import os
 
-/// Control+Shift+V pastes the clipboard's text without its formatting, as on Windows. The
-/// shortcut is a Carbon hot key (no permission). The paste presses the front app's Paste menu
-/// item through Accessibility, so the Control and Shift still held down play no part; an app
-/// without one gets a posted Command+V. Nothing is registered while the feature is off.
+/// Control+Shift+V, and Command+Shift+V if the user asks, paste the clipboard's text without
+/// its formatting, as on Windows. The shortcuts are Carbon hot keys (no permission). The paste
+/// presses the front app's Paste menu item through Accessibility, so the keys still held down
+/// play no part; an app without one gets a posted Command+V. Nothing is registered for a
+/// shortcut that is off.
 @MainActor
 final class PlainPaste: ObservableObject {
-    /// True when the feature is on but the system refused the shortcut.
-    @Published private(set) var isUnavailable = false
+    enum Shortcut: CaseIterable {
+        case controlShift
+        case commandShift
+
+        var modifiers: Int {
+            switch self {
+            case .controlShift: controlKey | shiftKey
+            case .commandShift: cmdKey | shiftKey
+            }
+        }
+
+        var name: String {
+            switch self {
+            case .controlShift: "Control+Shift+V"
+            case .commandShift: "Command+Shift+V"
+            }
+        }
+    }
+
+    /// Shortcuts that are wanted but that the system refused, in `Shortcut` order.
+    @Published private(set) var unavailable: [Shortcut] = []
 
     nonisolated private static let log = Logger(subsystem: "io.github.0xrd.gustave", category: "paste")
 
@@ -31,30 +51,33 @@ final class PlainPaste: ObservableObject {
     }
 
     private let hotKeys = HotKeyCenter()
-    private var shortcutID: UInt32?
+    private var shortcutIDs: [Shortcut: UInt32] = [:]
+    private var wanted: Set<Shortcut> = []
     private var pending: Pending?
     /// A press while the menu item is looked up is dropped: it would save the plain text as
     /// the clipboard to restore.
     private var isPasting = false
 
-    func setEnabled(_ enabled: Bool) {
-        if !enabled {
-            isUnavailable = false
-        }
-        guard enabled != (shortcutID != nil) else { return }
-        if enabled {
-            shortcutID = hotKeys.register(keyCode: kVK_ANSI_V, modifiers: controlKey | shiftKey) { [weak self] event in
-                if event == .pressed {
-                    self?.paste()
+    /// A refused shortcut is tried again on the next settings or permission change.
+    func setShortcuts(_ shortcuts: Set<Shortcut>) {
+        if shortcuts == wanted && shortcuts.allSatisfy({ shortcutIDs[$0] != nil }) { return }
+        wanted = shortcuts
+        for shortcut in Shortcut.allCases {
+            let id = shortcutIDs[shortcut]
+            if shortcuts.contains(shortcut), id == nil {
+                shortcutIDs[shortcut] = hotKeys.register(keyCode: kVK_ANSI_V, modifiers: shortcut.modifiers) { [weak self] event in
+                    if event == .pressed {
+                        self?.paste()
+                    }
                 }
+                Self.log.debug("\(shortcut.name, privacy: .public) registered: \(self.shortcutIDs[shortcut] != nil)")
+            } else if !shortcuts.contains(shortcut), let id {
+                hotKeys.unregister(id)
+                shortcutIDs[shortcut] = nil
             }
-            isUnavailable = shortcutID == nil
-            Self.log.debug("shortcut registered: \(self.shortcutID != nil)")
-        } else {
-            if let shortcutID {
-                hotKeys.unregister(shortcutID)
-            }
-            shortcutID = nil
+        }
+        unavailable = Shortcut.allCases.filter { shortcuts.contains($0) && shortcutIDs[$0] == nil }
+        if shortcutIDs.isEmpty {
             restoreNow()
         }
     }

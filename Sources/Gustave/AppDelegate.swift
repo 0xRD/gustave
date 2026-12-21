@@ -46,7 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     hoverDelay: settings.dockHoverDelay
                 )
                 switcher.setEnabled(settings.switcherEnabled && isGranted)
-                plainPaste.setEnabled(settings.plainPasteEnabled && isGranted)
+                var pasteShortcuts: Set<PlainPaste.Shortcut> = []
+                if settings.plainPasteEnabled && isGranted {
+                    pasteShortcuts.insert(.controlShift)
+                    if settings.plainPasteCommandShift {
+                        pasteShortcuts.insert(.commandShift)
+                    }
+                }
+                plainPaste.setShortcuts(pasteShortcuts)
                 SeenWindowElements.setActive((settings.dockListEnabled || settings.switcherEnabled) && isGranted)
             }
 
