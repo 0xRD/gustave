@@ -21,7 +21,7 @@ off is uninstalled, not paused.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-  <img src="docs/images/settings-light.png" alt="Gustave's settings window: the mark, Accessibility allowed, switches for the Dock window list with its delay, the Option+Tab switcher, mouse and trackpad scroll inversion, and open at login." width="460">
+  <img src="docs/images/settings-light.png" alt="Gustave's settings window: the mark, Accessibility allowed, switches for the Dock window list with its delay, the Option+Tab switcher, plain text paste with Control+Shift+V and optionally Command+Shift+V, mouse and trackpad scroll inversion, and open at login." width="460">
 </picture>
 
 Status: **early, used daily by its author.** See [Known limitations](#known-limitations).
