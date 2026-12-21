@@ -35,3 +35,10 @@ func formattedTextIsReplacedByItsText(types: [String]) {
     #expect(!PlainPasteRule.isPasteMenuItem(commandChar: "C", modifiers: 0, isEnabled: true))
     #expect(!PlainPasteRule.isPasteMenuItem(commandChar: nil, modifiers: nil, isEnabled: nil))
 }
+
+@Test func whatGustaveWritesIsTransientAndKeepsTheConcealedMark() {
+    #expect(PlainPasteRule.markers(originalTypes: ["public.rtf", "public.utf8-plain-text"])
+        == ["org.nspasteboard.TransientType"])
+    #expect(PlainPasteRule.markers(originalTypes: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"])
+        == ["org.nspasteboard.TransientType", "org.nspasteboard.ConcealedType"])
+}

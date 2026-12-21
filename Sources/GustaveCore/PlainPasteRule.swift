@@ -28,6 +28,18 @@ public enum PlainPasteRule {
         return .pasteReplacing(text)
     }
 
+    /// nspasteboard.org markers that clipboard history apps honour. A password manager marks
+    /// a password as concealed; that mark must survive on the text Gustave puts in its place.
+    public static let concealedType = "org.nspasteboard.ConcealedType"
+    public static let transientType = "org.nspasteboard.TransientType"
+
+    /// Markers for what Gustave writes, the temporary text and the restored original alike.
+    /// Both are transient, so a history app neither records the text alone nor the original a
+    /// second time; the concealed mark is kept when the original had it.
+    public static func markers(originalTypes: [String]) -> [String] {
+        originalTypes.contains(concealedType) ? [transientType, concealedType] : [transientType]
+    }
+
     /// The pasteboard change count only grows. Equal means nobody wrote after Gustave did.
     public static func shouldRestore(changeCountNow: Int, changeCountAfterWrite: Int) -> Bool {
         changeCountNow == changeCountAfterWrite

@@ -667,6 +667,16 @@ Command+Shift+V as well and does not use it elsewhere. It is a second switch, sh
 the first and off by default, as it takes the key from every app; each shortcut registers on
 its own, and a refused one is named in the settings.
 
+Clipboard privacy (checked before the first release, at the user's request): the log never
+holds clipboard content, only the path taken, whether the text was replaced, and shortcut
+registration. Nothing is written to disk; the copy of the original lives in memory until the
+restore, about a second. A password manager marks a copied password with
+`org.nspasteboard.ConcealedType` so that clipboard history apps skip it. The first version
+wrote the text alone without that mark, so for that second a history app could have
+recorded the password in clear. What Gustave writes, the temporary text and the restored
+original, is now marked `org.nspasteboard.TransientType`, and concealed when the original
+was.
+
 Limits: the shortcut is matched by key position (`kVK_ANSI_V`), which is V on QWERTY and
 AZERTY, not on Dvorak. In a field under Secure Input (passwords) the posted Command+V may be refused.
 

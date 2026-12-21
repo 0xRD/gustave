@@ -41,6 +41,7 @@ final class PlainPaste: ObservableObject {
 
     private struct Pending {
         let original: [NSPasteboardItem]
+        let markers: [String]
         let changeCountAfterWrite: Int
         let restore: DispatchWorkItem
     }
@@ -54,6 +55,8 @@ final class PlainPaste: ObservableObject {
     private var shortcutIDs: [Shortcut: UInt32] = [:]
     private var wanted: Set<Shortcut> = []
     private var pending: Pending?
+    /// Markers of the clipboard being pasted, for its restore.
+    private var pendingMarkers: [String] = []
     /// A press while the menu item is looked up is dropped: it would save the plain text as
     /// the clipboard to restore.
     private var isPasting = false
@@ -89,6 +92,7 @@ final class PlainPaste: ObservableObject {
         if let pending {
             pending.restore.cancel()
             self.pending = nil
+            pendingMarkers = pending.markers
             sendPaste(original: pending.original, changeCountAfterWrite: pending.changeCountAfterWrite)
             return
         }
@@ -100,8 +104,13 @@ final class PlainPaste: ObservableObject {
             sendPaste(original: nil, changeCountAfterWrite: 0)
         case .pasteReplacing(let text):
             let original = Self.copy(board.pasteboardItems ?? [])
+            let markers = PlainPasteRule.markers(originalTypes: types)
             board.clearContents()
-            board.setString(text, forType: .string)
+            let item = NSPasteboardItem()
+            item.setString(text, forType: .string)
+            Self.mark(item, with: markers)
+            board.writeObjects([item])
+            pendingMarkers = markers
             sendPaste(original: original, changeCountAfterWrite: board.changeCount)
         }
     }
@@ -154,7 +163,9 @@ final class PlainPaste: ObservableObject {
 
     private func scheduleRestore(original: [NSPasteboardItem], changeCountAfterWrite: Int) {
         let restore = DispatchWorkItem { [weak self] in self?.restoreNow() }
-        pending = Pending(original: original, changeCountAfterWrite: changeCountAfterWrite, restore: restore)
+        pending = Pending(
+            original: original, markers: pendingMarkers,
+            changeCountAfterWrite: changeCountAfterWrite, restore: restore)
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.restoreDelay, execute: restore)
     }
 
@@ -172,7 +183,16 @@ final class PlainPaste: ObservableObject {
             return
         }
         board.clearContents()
+        if let first = pending.original.first {
+            Self.mark(first, with: pending.markers)
+        }
         board.writeObjects(pending.original)
+    }
+
+    private static func mark(_ item: NSPasteboardItem, with markers: [String]) {
+        for marker in markers {
+            item.setData(Data(), forType: NSPasteboard.PasteboardType(marker))
+        }
     }
 
     /// Items belong to their pasteboard, so the data is copied into new ones.
