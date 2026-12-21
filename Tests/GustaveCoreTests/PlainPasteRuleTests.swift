@@ -25,3 +25,13 @@ func formattedTextIsReplacedByItsText(types: [String]) {
     #expect(PlainPasteRule.shouldRestore(changeCountNow: 12, changeCountAfterWrite: 12))
     #expect(!PlainPasteRule.shouldRestore(changeCountNow: 13, changeCountAfterWrite: 12))
 }
+
+@Test func onlyAnEnabledCommandVItemIsPaste() {
+    #expect(PlainPasteRule.isPasteMenuItem(commandChar: "V", modifiers: 0, isEnabled: true))
+    #expect(PlainPasteRule.isPasteMenuItem(commandChar: "v", modifiers: 0, isEnabled: true))
+    // Paste and Match Style (Option+Shift+Command+V) and a disabled Paste are not it.
+    #expect(!PlainPasteRule.isPasteMenuItem(commandChar: "V", modifiers: 3, isEnabled: true))
+    #expect(!PlainPasteRule.isPasteMenuItem(commandChar: "V", modifiers: 0, isEnabled: false))
+    #expect(!PlainPasteRule.isPasteMenuItem(commandChar: "C", modifiers: 0, isEnabled: true))
+    #expect(!PlainPasteRule.isPasteMenuItem(commandChar: nil, modifiers: nil, isEnabled: nil))
+}

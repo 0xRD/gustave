@@ -119,8 +119,8 @@ Added at the user's request (2026-12-21, D39). Control+Shift+V pastes the clipbo
 without its formatting, as on Windows. macOS has no such shortcut by default (its own is
 Option+Shift+Command+V, and only in apps that offer it).
 
-- A Carbon hot key, like F2: no Input Monitoring. The paste is a posted Command+V, which
-  Accessibility allows.
+- A Carbon hot key, like F2: no Input Monitoring. The paste presses the front app's Paste
+  menu item through Accessibility; an app without one gets a posted Command+V.
 - A clipboard of plain text only is pasted as it is. Otherwise its text replaces it for
   the paste, and the original content is put back about a second later, unless something
   was copied in the meantime.

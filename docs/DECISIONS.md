@@ -643,8 +643,14 @@ takes the key from them, which is why it is a setting and off by default.
 
 How:
 - Trigger: a Carbon hot key, as for Option+Tab. No Input Monitoring.
-- Paste: a posted Command+V (`CGEvent.post`), allowed by Accessibility. The events carry
-  only the Command flag, so the Control and Shift still held down are not added.
+- Paste: Gustave presses the front app's own Paste menu item through Accessibility (the
+  item bound to Command+V with no other modifier, found in the menu bar). A first version
+  posted Command+V with only the Command flag set, and did nothing in Mail (user,
+  2026-12-21): most likely the Control and Shift still held down joined it, giving
+  Control+Shift+Command+V. Pressing the menu item does not depend on the keys held, nor on
+  the keyboard layout. Apps without such an item get a posted Command+V, with the user's
+  keyboard events held back for a moment so that the held keys do not join it. Each paste
+  logs which path it took, at the default level so it stays in `log show`.
 - The clipboard keeps its formatted content: the text replaces it for the paste, and the
   original items are copied and written back 1 s later, a one-shot work item, not a timer.
   If the change count moved in between, something was copied and it wins. A second press
@@ -654,10 +660,11 @@ How:
   switcher's and this one) the most recent handler took every Gustave hot key and dropped
   the ones it did not know.
 
-Limits: the key is matched by position (`kVK_ANSI_V`), which is V on QWERTY and AZERTY, not
-on Dvorak. In a field under Secure Input (passwords) the posted Command+V may be refused.
+Limits: the shortcut is matched by key position (`kVK_ANSI_V`), which is V on QWERTY and
+AZERTY, not on Dvorak. In a field under Secure Input (passwords) the posted Command+V may be refused.
 
 Device checks (manual):
+- Mail, in a new message: copy styled text, Control+Shift+V pastes it in Mail's style.
 - Copy styled text from Safari, Control+Shift+V into a TextEdit rich text document: plain
   text in TextEdit's style. Command+V right after: the styled text.
 - Copy something within a second of a Control+Shift+V: that copy stays on the clipboard.

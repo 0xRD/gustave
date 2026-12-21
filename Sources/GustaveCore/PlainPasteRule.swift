@@ -32,4 +32,10 @@ public enum PlainPasteRule {
     public static func shouldRestore(changeCountNow: Int, changeCountAfterWrite: Int) -> Bool {
         changeCountNow == changeCountAfterWrite
     }
+
+    /// The app's own Paste menu item: Command+V with no other modifier (Accessibility reports
+    /// Command alone as 0). Pressing it does not depend on the keys still held down.
+    public static func isPasteMenuItem(commandChar: String?, modifiers: Int?, isEnabled: Bool?) -> Bool {
+        commandChar?.uppercased() == "V" && modifiers == 0 && isEnabled == true
+    }
 }
