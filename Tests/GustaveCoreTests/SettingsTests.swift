@@ -12,6 +12,7 @@ private func decode(_ json: String) -> Settings {
     #expect(!settings.switcherEnabled)
     #expect(!settings.invertMouseScroll)
     #expect(!settings.invertTrackpadScroll)
+    #expect(!settings.plainPasteEnabled)
 }
 
 @Test func roundTripKeepsEveryField() {
@@ -20,6 +21,7 @@ private func decode(_ json: String) -> Settings {
     settings.switcherEnabled = true
     settings.invertMouseScroll = true
     settings.invertTrackpadScroll = true
+    settings.plainPasteEnabled = true
     settings.dockHoverDelay = 1.25
     #expect(Settings.decoded(from: settings.encoded()) == settings)
 }
