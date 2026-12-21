@@ -14,7 +14,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         store: SettingsStore,
         permission: AccessibilityPermission,
         scrollInverter: ScrollInverter,
-        switcher: WindowSwitcher
+        switcher: WindowSwitcher,
+        plainPaste: PlainPaste
     ) {
         window = NSWindow(contentViewController: NSHostingController(
             rootView: SettingsView(
@@ -22,6 +23,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                 permission: permission,
                 scrollInverter: scrollInverter,
                 switcher: switcher,
+                plainPaste: plainPaste,
                 launchAtLogin: launchAtLogin
             )
         ))

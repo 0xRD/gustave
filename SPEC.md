@@ -113,6 +113,29 @@ Acceptance:
 - Disabling both toggles removes the tap. Verify with Hector's event tap view.
 - Scroll latency is not perceptibly affected.
 
+### F5. Paste as plain text
+
+Added at the user's request (2026-12-21, D39). Control+Shift+V pastes the clipboard's text
+without its formatting, as on Windows. macOS has no such shortcut by default (its own is
+Option+Shift+Command+V, and only in apps that offer it).
+
+- A Carbon hot key, like F2: no Input Monitoring. The paste presses the front app's Paste
+  menu item through Accessibility; an app without one gets a posted Command+V.
+- A clipboard of plain text only is pasted as it is. Otherwise its text replaces it for
+  the paste, and the original content is put back about a second later, unless something
+  was copied in the meantime.
+- No text on the clipboard: nothing happens.
+- Off by default; the shortcut is unregistered while off, so apps that use Control+Shift+V
+  get it back.
+- Optional second shortcut, Command+Shift+V, for Windows habits (Control sits where Command
+  is on a Mac). Off by default: it takes the key from apps that use it, such as Mail's Paste
+  as Quotation.
+
+Acceptance:
+- In TextEdit (rich text), Mail or Notes, text copied from a web page pastes with the
+  destination's style. Command+V afterwards still pastes the formatted text.
+- A copy made right after the paste is never overwritten.
+
 ### F4. Settings window
 
 Small window, no menu bar item. No Dock icon while running in the background (accessory

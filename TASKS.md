@@ -108,6 +108,11 @@ Status: [ ] todo, [~] in progress, [x] done.
   - Open (D27): quick press reaches the previous window on another Space, and a window
     seen once (Safari's third window) is listed from other Spaces in both lists.
 
+## M6. Paste as plain text (F5)
+
+- [~] M6.1 Control+Shift+V pastes the clipboard's text without formatting (D39).
+  - Accept (manual): the checks at the end of D39.
+
 ## M5. Hardening and release
 
 - [ ] M5.0 Move the scroll event tap to its own thread and run loop, so a main-thread stall

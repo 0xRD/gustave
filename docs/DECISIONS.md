@@ -632,6 +632,64 @@ still being read; setting descriptions that wrap earlier than they need to. Remo
 quarantine mark in the cask would spare the Open Anyway step after each upgrade, and is the
 user's call: it bypasses Gatekeeper for everyone who installs from the tap.
 
+### D39. Control+Shift+V pastes plain text
+Decided 2026-12-21 at the user's request (F5). On a Mac, Control+Shift+V does nothing by
+default: the system's paste without formatting is Option+Shift+Command+V (Paste and Match
+Style), and only in apps that offer it. Checked on this Mac: no system shortcut
+(`com.apple.symbolichotkeys`) and no custom app shortcut (`NSUserKeyEquivalents`) uses
+Control+Shift+V. Some apps do: a Windows or Linux virtual machine or remote desktop, a
+terminal running a program that reads Control+Shift+V. While the feature is on, Gustave
+takes the key from them, which is why it is a setting and off by default.
+
+How:
+- Trigger: a Carbon hot key, as for Option+Tab. No Input Monitoring.
+- Paste: Gustave presses the front app's own Paste menu item through Accessibility (the
+  item bound to Command+V with no other modifier, found in the menu bar). A first version
+  posted Command+V with only the Command flag set, and did nothing in Mail (user,
+  2026-12-21): most likely the Control and Shift still held down joined it, giving
+  Control+Shift+Command+V. Pressing the menu item does not depend on the keys held, nor on
+  the keyboard layout. Apps without such an item get a posted Command+V, with the user's
+  keyboard events held back for a moment so that the held keys do not join it. Each paste
+  logs which path it took, at the default level so it stays in `log show`.
+- The clipboard keeps its formatted content: the text replaces it for the paste, and the
+  original items are copied and written back 1 s later, a one-shot work item, not a timer.
+  If the change count moved in between, something was copied and it wins. A second press
+  before the restore pastes again and pushes the restore back.
+- A clipboard that is plain text already is not touched.
+- `HotKeyCenter` handlers now pass on shortcuts that are not theirs. With two centers (the
+  switcher's and this one) the most recent handler took every Gustave hot key and dropped
+  the ones it did not know.
+
+Command+Shift+V as an option (user, 2026-12-21). The first device test in Mail gave a quoted
+paste and no "plain paste" line in the log: the user had pressed Command+Shift+V, Mail's
+Paste as Quotation, because Command is where Control is on Windows. The user asked for
+Command+Shift+V as well and does not use it elsewhere. It is a second switch, shown under
+the first and off by default, as it takes the key from every app; each shortcut registers on
+its own, and a refused one is named in the settings.
+
+Clipboard privacy (checked before the first release, at the user's request): the log never
+holds clipboard content, only the path taken, whether the text was replaced, and shortcut
+registration. Nothing is written to disk; the copy of the original lives in memory until the
+restore, about a second. A password manager marks a copied password with
+`org.nspasteboard.ConcealedType` so that clipboard history apps skip it. The first version
+wrote the text alone without that mark, so for that second a history app could have
+recorded the password in clear. What Gustave writes, the temporary text and the restored
+original, is now marked `org.nspasteboard.TransientType`, and concealed when the original
+was.
+
+Limits: the shortcut is matched by key position (`kVK_ANSI_V`), which is V on QWERTY and
+AZERTY, not on Dvorak. In a field under Secure Input (passwords) the posted Command+V may be refused.
+
+Device checks (manual):
+- Mail, in a new message: copy styled text, Control+Shift+V pastes it in Mail's style.
+- Copy styled text from Safari, Control+Shift+V into a TextEdit rich text document: plain
+  text in TextEdit's style. Command+V right after: the styled text.
+- Copy something within a second of a Control+Shift+V: that copy stays on the clipboard.
+- An image only on the clipboard: Control+Shift+V does nothing.
+- Option+Tab still works with the feature on (two hot key handlers).
+- Turn the feature off: Control+Shift+V reaches the front app again.
+- With Also Command+Shift+V on, it pastes plain text in Mail; turned off, Mail quotes again.
+
 ## Verified on device
 
 - 2026-11-01, macOS 26.6: codesign refuses an untrusted self-signed identity ("no identity

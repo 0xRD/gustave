@@ -10,18 +10,19 @@ final class HotKeyCenter {
     }
 
     private static let signature: OSType = 0x4753_5456 // "GSTV"
+    /// Ids are unique across centers: every center's handler sees every Gustave shortcut.
+    private static var nextID: UInt32 = 1
 
     private var handlerRef: EventHandlerRef?
     private var hotKeys: [UInt32: (ref: EventHotKeyRef, action: (Event) -> Void)] = [:]
-    private var nextID: UInt32 = 1
 
     /// Returns an id for `unregister`, or nil when the system refused the shortcut, for
     /// example because another app holds it.
     func register(keyCode: Int, modifiers: Int, action: @escaping (Event) -> Void) -> UInt32? {
         // Without the handler the shortcut would exist system-wide with its presses dropped.
         guard installHandlerIfNeeded() else { return nil }
-        let id = nextID
-        nextID += 1
+        let id = Self.nextID
+        Self.nextID += 1
         var ref: EventHotKeyRef?
         let status = RegisterEventHotKey(
             UInt32(keyCode), UInt32(modifiers),
@@ -47,8 +48,11 @@ final class HotKeyCenter {
         self.handlerRef = nil
     }
 
-    fileprivate func handle(id: UInt32, kind: UInt32) {
-        hotKeys[id]?.action(kind == UInt32(kEventHotKeyPressed) ? .pressed : .released)
+    /// False for a shortcut of another center, so the event goes on to that center's handler.
+    fileprivate func handle(signature: OSType, id: UInt32, kind: UInt32) -> Bool {
+        guard signature == Self.signature, let entry = hotKeys[id] else { return false }
+        entry.action(kind == UInt32(kEventHotKeyPressed) ? .pressed : .released)
+        return true
     }
 
     private func installHandlerIfNeeded() -> Bool {
@@ -80,6 +84,8 @@ private func hotKeyHandler(
     let kind = GetEventKind(event)
     // Carbon delivers hot key events on the main thread.
     let center = Unmanaged<HotKeyCenter>.fromOpaque(userData).takeUnretainedValue()
-    MainActor.assumeIsolated { center.handle(id: hotKeyID.id, kind: kind) }
-    return noErr
+    let handled = MainActor.assumeIsolated {
+        center.handle(signature: hotKeyID.signature, id: hotKeyID.id, kind: kind)
+    }
+    return handled ? noErr : OSStatus(eventNotHandledErr)
 }

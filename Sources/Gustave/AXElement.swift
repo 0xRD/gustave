@@ -90,5 +90,7 @@ struct AXElement: @unchecked Sendable {
 enum AXQueues {
     static let dock = DispatchQueue(label: "io.github.0xrd.gustave.ax.dock", qos: .userInteractive)
     static let windows = DispatchQueue(label: "io.github.0xrd.gustave.ax.windows", qos: .userInitiated)
+    /// The paste waits on nothing else, so Control+Shift+V never lags behind a window list.
+    static let paste = DispatchQueue(label: "io.github.0xrd.gustave.ax.paste", qos: .userInteractive)
     static let otherSpaces = DispatchQueue(label: "io.github.0xrd.gustave.ax.other-spaces", qos: .utility)
 }

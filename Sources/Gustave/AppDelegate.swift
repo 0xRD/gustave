@@ -11,13 +11,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scrollInverter = ScrollInverter()
     private let dockPanel = DockPanelController()
     private let switcher = WindowSwitcher()
+    private let plainPaste = PlainPaste()
     private var subscription: AnyCancellable?
     private var revocation: AnyCancellable?
     private lazy var settingsWindow = SettingsWindowController(
         store: store,
         permission: permission,
         scrollInverter: scrollInverter,
-        switcher: switcher
+        switcher: switcher,
+        plainPaste: plainPaste
     )
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -37,13 +39,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         subscription = store.$settings
             .combineLatest(permission.$isGranted)
-            .sink { [scrollInverter, dockPanel, switcher] settings, isGranted in
+            .sink { [scrollInverter, dockPanel, switcher, plainPaste] settings, isGranted in
                 scrollInverter.update(settings: settings, isPermissionGranted: isGranted)
                 dockPanel.setEnabled(
                     settings.dockListEnabled && isGranted,
                     hoverDelay: settings.dockHoverDelay
                 )
                 switcher.setEnabled(settings.switcherEnabled && isGranted)
+                var pasteShortcuts: Set<PlainPaste.Shortcut> = []
+                if settings.plainPasteEnabled && isGranted {
+                    pasteShortcuts.insert(.controlShift)
+                    if settings.plainPasteCommandShift {
+                        pasteShortcuts.insert(.commandShift)
+                    }
+                }
+                plainPaste.setShortcuts(pasteShortcuts)
                 SeenWindowElements.setActive((settings.dockListEnabled || settings.switcherEnabled) && isGranted)
             }
 

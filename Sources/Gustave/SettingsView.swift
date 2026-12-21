@@ -8,6 +8,7 @@ struct SettingsView: View {
     @ObservedObject var permission: AccessibilityPermission
     @ObservedObject var scrollInverter: ScrollInverter
     @ObservedObject var switcher: WindowSwitcher
+    @ObservedObject var plainPaste: PlainPaste
     @ObservedObject var launchAtLogin: LaunchAtLogin
 
     var body: some View {
@@ -47,7 +48,7 @@ struct SettingsView: View {
                         .font(.headline)
                     Text(permission.isGranted
                          ? "Gustave can see and arrange windows. It needs nothing else."
-                         : "Gustave needs it to list windows and invert scrolling. Nothing else is asked for.")
+                         : "Gustave needs it to list windows, invert scrolling and paste. Nothing else is asked for.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -94,6 +95,23 @@ struct SettingsView: View {
             )
             if switcher.isUnavailable {
                 Note("Option+Tab is taken by another app.")
+            }
+            Divider()
+            SettingToggle(
+                title: "Control+Shift+V pastes plain text",
+                detail: "Pastes copied text without its formatting, as on Windows.",
+                isOn: $store.settings.plainPasteEnabled
+            )
+            if store.settings.plainPasteEnabled {
+                SettingToggle(
+                    title: "Also Command+Shift+V",
+                    detail: "Where Control is on a Windows keyboard. Apps lose their own use of it, such as Mail's Paste as Quotation.",
+                    isOn: $store.settings.plainPasteCommandShift
+                )
+                .padding(.leading, Spacing.lg)
+            }
+            ForEach(plainPaste.unavailable, id: \.self) { shortcut in
+                Note("\(shortcut.name) is taken by another app.")
             }
             Divider()
             SettingToggle(
