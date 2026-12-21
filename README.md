@@ -1,6 +1,6 @@
 # Gustave
 
-**The three macOS window and mouse fixes you install a heavy app for, in one tiny app that
+**The macOS window, mouse and paste fixes you install a heavy app for, in one tiny app that
 asks for a single permission and never goes online.**
 
 macOS makes you juggle windows and mice with half-measures. Gustave fixes that, quietly,
@@ -12,6 +12,8 @@ from login:
   first. A quick press goes back to the last one.
 - **Scroll the way you like, per device.** Natural on the trackpad, classic on the wheel
   mouse, at the same time.
+- **Paste without the formatting.** Control+Shift+V pastes plain text, as on Windows, and
+  Command+Shift+V too if you like.
 
 It needs Accessibility and nothing else: no Screen Recording, no Input Monitoring, no
 network, no dependencies, no auto-update. Each feature is one switch, and a switch that is
@@ -88,7 +90,15 @@ the old way. The fix is usually a utility that reads input devices; Gustave only
 know whether an event is continuous (trackpad) or notched (wheel), which is public and
 needs no extra permission. The event tap exists only while an inversion is on.
 
-**Why one small app.** All three features need Accessibility, which lets an app read and
+**Paste as plain text.** On Windows, Control+Shift+V pastes text without its fonts and
+colours. On a Mac it does nothing, and Paste and Match Style is Option+Shift+Command+V, and
+only in some apps. Gustave presses the app's own Paste with the text alone, then puts the
+formatted copy back on the clipboard a second later, so Command+V still pastes it as it was.
+Command+Shift+V can do the same, for Windows fingers; it is off by default, as apps such as
+Mail use it. Gustave never logs or keeps what you copy, and marks what it writes so that
+clipboard history apps skip it, and a copied password stays hidden from them.
+
+**Why one small app.** All its features need Accessibility, which lets an app read and
 control other apps. That is a lot of trust to hand out, so Gustave is built to be read in
 an afternoon: offline, no dependencies, no timers or polling while idle, and a script
 (`scripts/verify.sh`) that fails the build if anything else sneaks in. The full reasoning,
