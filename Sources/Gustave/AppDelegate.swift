@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let plainPaste = PlainPaste()
     private var subscription: AnyCancellable?
     private var revocation: AnyCancellable?
+    private var appliedScope: AccessScope?
     private lazy var settingsWindow = SettingsWindowController(
         store: store,
         permission: permission,
@@ -41,30 +42,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         subscription = store.$settings
             .combineLatest(permission.$scope, permission.$isDockAllowed)
-            .sink { [scrollInverter, dockPanel, switcher, plainPaste] settings, scope, isDockAllowed in
-                let isGranted = scope.isGranted
-                scrollInverter.update(settings: settings, isPermissionGranted: isGranted)
-                dockPanel.setEnabled(
-                    settings.dockListEnabled && isGranted && isDockAllowed,
-                    hoverDelay: settings.dockHoverDelay
-                )
-                switcher.setEnabled(settings.switcherEnabled && isGranted)
-                var pasteShortcuts: Set<PlainPaste.Shortcut> = []
-                if settings.plainPasteEnabled && isGranted {
-                    pasteShortcuts.insert(.controlShift)
-                    if settings.plainPasteCommandShift {
-                        pasteShortcuts.insert(.commandShift)
-                    }
+            .sink { [weak self] settings, scope, isDockAllowed in
+                guard let self else { return }
+                // What listens to other apps may not survive a change of access without
+                // saying so: it is taken down and set up again.
+                if let appliedScope = self.appliedScope, appliedScope != scope {
+                    self.apply(settings, scope: .none, isDockAllowed: false)
                 }
-                plainPaste.setShortcuts(pasteShortcuts)
-                SeenWindowElements.setActive((settings.dockListEnabled || settings.switcherEnabled) && isGranted)
+                self.appliedScope = scope
+                self.apply(settings, scope: scope, isDockAllowed: isDockAllowed)
             }
 
         // Once, after an update of macOS that can limit an access given before.
         let offersLess = permission.scope.shouldOfferLess(
             canChooseApps: permission.canChooseApps,
             wasOffered: defaults.bool(forKey: Self.offeredLessAccessKey))
-        if offersLess {
+        // Someone who has not allowed every app yet makes the choice in the window itself.
+        if permission.canChooseApps {
             defaults.set(true, forKey: Self.offeredLessAccessKey)
         }
 
@@ -72,6 +66,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if isFirstLaunch || !permission.isGranted || offersLess {
             settingsWindow.show()
         }
+    }
+
+    private func apply(_ settings: Settings, scope: AccessScope, isDockAllowed: Bool) {
+        let isGranted = scope.isGranted
+        scrollInverter.update(settings: settings, isPermissionGranted: isGranted)
+        dockPanel.setEnabled(
+            settings.dockListEnabled && isGranted && isDockAllowed,
+            hoverDelay: settings.dockHoverDelay
+        )
+        switcher.setEnabled(settings.switcherEnabled && isGranted)
+        var pasteShortcuts: Set<PlainPaste.Shortcut> = []
+        if settings.plainPasteEnabled && isGranted {
+            pasteShortcuts.insert(.controlShift)
+            if settings.plainPasteCommandShift {
+                pasteShortcuts.insert(.commandShift)
+            }
+        }
+        plainPaste.setShortcuts(pasteShortcuts)
+        SeenWindowElements.setActive((settings.dockListEnabled || settings.switcherEnabled) && isGranted)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

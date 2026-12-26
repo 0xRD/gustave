@@ -126,10 +126,12 @@ fi
 # The binary check above cannot see names of 15 bytes or less, which Swift stores inside the
 # code. So the source is checked too: every name passed to dlsym or to a symbol helper must
 # be a string literal on the approved list.
+# Public names, looked up because older SDKs or systems do not have them.
+approved_public='GetProcessForPID|kAXTrustedCheck(OptionTargetBundleIdentifier|TargetAllApplications)'
 lookups=$(grep -rhoE '(dlsym\([^,]*, *|symbol\()[^)]*' Sources | sed -E 's/^(dlsym\([^,]*, *|symbol\()//')
 unapproved=$(print -r -- "$lookups" | grep -vE '^"[A-Za-z_]+"' | grep -vE '^name$' )
 unlisted=$(print -r -- "$lookups" | grep -oE '^"[A-Za-z_]+"' | tr -d '"' \
-    | grep -vE "$approved_private" | grep -vx 'GetProcessForPID')
+    | grep -vE "$approved_private" | grep -vxE "$approved_public")
 if [[ -z "$unapproved$unlisted" ]]; then
     pass "every looked up name is an approved literal"
 else

@@ -24,6 +24,11 @@ final class AccessibilityPermission: ObservableObject {
     var isGranted: Bool { scope.isGranted }
 
     private var observer: NSObjectProtocol?
+    /// Asking the system about one app takes about 10 ms, and the scroll tap lives on the main
+    /// thread: with a choice of apps, the questions are asked here.
+    private let queue = DispatchQueue(label: "io.github.0xrd.gustave.permission", qos: .userInitiated)
+    private var isReading = false
+    private var readsAgain = false
 
     init() {
         observer = DistributedNotificationCenter.default().addObserver(
@@ -65,9 +70,35 @@ final class AccessibilityPermission: ObservableObject {
     /// system's notification can come too early, and the window must never say "Needed"
     /// while System Settings says allowed.
     func refresh() {
-        update(\.scope, to: Self.readScope())
-        update(\.isDockAllowed, to: AppTrust.isTrusted(for: DockProbe.dockBundleIdentifier))
-        update(\.targets, to: canChooseApps && scope != .allApps ? Self.readTargets() : [])
+        guard canChooseApps else {
+            update(\.scope, to: Self.readScope())
+            update(\.isDockAllowed, to: isGranted)
+            return
+        }
+        guard !isReading else {
+            readsAgain = true
+            return
+        }
+        isReading = true
+        let apps = Self.runningApps()
+        queue.async { [weak self] in
+            let scope = Self.readScope()
+            let isDockAllowed = AppTrust.isTrusted(for: DockProbe.dockBundleIdentifier)
+            let targets = scope == .allApps ? [] : Self.readTargets(apps, isDockAllowed: isDockAllowed)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.update(\.scope, to: scope)
+                    self.update(\.isDockAllowed, to: isDockAllowed)
+                    self.update(\.targets, to: targets)
+                    self.isReading = false
+                    if self.readsAgain {
+                        self.readsAgain = false
+                        self.refresh()
+                    }
+                }
+            }
+        }
     }
 
     /// Publishing an equal value would still restart what listens.
@@ -79,23 +110,27 @@ final class AccessibilityPermission: ObservableObject {
         }
     }
 
-    private static func readScope() -> AccessScope {
+    nonisolated private static func readScope() -> AccessScope {
         AccessScope(trusted: AppTrust.isTrusted(), trustedForAllApps: AppTrust.isTrustedForAllApps())
     }
 
-    private static func readTargets() -> [Target] {
+    /// The apps in the Dock now, by name, without Gustave.
+    private static func runningApps() -> [(id: String, name: String)] {
         let own = ProcessInfo.processInfo.processIdentifier
-        let apps = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.processIdentifier != own }
         var seen: Set<String> = [DockProbe.dockBundleIdentifier]
-        let running = apps.compactMap { app -> Target? in
-            guard let id = app.bundleIdentifier, seen.insert(id).inserted else { return nil }
-            return Target(
-                id: id, name: DisplayTitle.sanitise(app.localizedName ?? ""), isAllowed: AppTrust.isTrusted(for: id))
-        }
-        let dock = Target(
-            id: DockProbe.dockBundleIdentifier, name: "Dock",
-            isAllowed: AppTrust.isTrusted(for: DockProbe.dockBundleIdentifier))
-        return [dock] + running.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.processIdentifier != own }
+            .compactMap { app in
+                guard let id = app.bundleIdentifier, seen.insert(id).inserted else { return nil }
+                return (id, DisplayTitle.sanitise(app.localizedName ?? ""))
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    nonisolated private static func readTargets(
+        _ apps: [(id: String, name: String)], isDockAllowed: Bool
+    ) -> [Target] {
+        [Target(id: DockProbe.dockBundleIdentifier, name: "Dock", isAllowed: isDockAllowed)]
+            + apps.map { Target(id: $0.id, name: $0.name, isAllowed: AppTrust.isTrusted(for: $0.id)) }
     }
 }

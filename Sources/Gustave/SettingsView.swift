@@ -10,8 +10,20 @@ struct SettingsView: View {
     @ObservedObject var switcher: WindowSwitcher
     @ObservedObject var plainPaste: PlainPaste
     @ObservedObject var launchAtLogin: LaunchAtLogin
+    /// The window never grows past the screen: beyond this, its content scrolls.
+    var maxHeight = CGFloat.infinity
 
     var body: some View {
+        ScrollView {
+            content
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: maxHeight)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Color.surfaceCanvas)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             header
             permissionCard
@@ -23,7 +35,6 @@ struct SettingsView: View {
         .padding(.top, Spacing.xl + Spacing.md)
         .padding(.bottom, Spacing.xl)
         .frame(width: 460)
-        .background(Color.surfaceCanvas)
     }
 
     private var header: some View {

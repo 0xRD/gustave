@@ -24,7 +24,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                 scrollInverter: scrollInverter,
                 switcher: switcher,
                 plainPaste: plainPaste,
-                launchAtLogin: launchAtLogin
+                launchAtLogin: launchAtLogin,
+                maxHeight: Self.maxContentHeight
             )
         ))
         self.permission = permission
@@ -38,6 +39,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
+    }
+
+    /// The screen without the menu bar, the Dock and the window's title bar.
+    private static var maxContentHeight: CGFloat {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return .infinity }
+        return screen.visibleFrame.height - 40
     }
 
     func show() {

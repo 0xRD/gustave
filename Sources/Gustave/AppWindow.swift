@@ -41,12 +41,13 @@ enum AppWindows {
     ]
 
     /// The windows on the current Space, as public Accessibility reports them. Nil when the
-    /// app does not answer in time, so one frozen app costs one timeout. `server` is the
+    /// app does not answer in time, so one frozen app costs one timeout, and when it is not
+    /// one of the apps the user allows Gustave to control (D40). `server` is the
     /// window server's list when the caller already read it.
     static func list(pid: pid_t, server: WindowServerList? = nil) -> [AppWindow]? {
         let app = AXElement.application(pid)
         let (error, value) = app.copy(kAXWindowsAttribute)
-        if error == .cannotComplete { return nil }
+        if error == .cannotComplete || error == .apiDisabled { return nil }
         guard error == .success, let windows = value as? [AXUIElement] else { return [] }
 
         let layers = layers((server ?? .current()).windows(of: pid))
@@ -137,7 +138,9 @@ enum AppWindows {
         let server = (server ?? .current()).windows(of: pid)
         let layers = layers(server)
         let missing = candidates(server, appIsHidden: appIsHidden).subtracting(knownIDs)
-        guard !missing.isEmpty else { return [] }
+        // An app Gustave may not control refuses every id: do not try ten thousand of them.
+        guard !missing.isEmpty, AXElement.application(pid).copy(kAXRoleAttribute).0 != .apiDisabled
+        else { return [] }
 
         let memory = fromMemory(
             pid: pid, missing: missing, server: server, firstID: known.count, appIsHidden: appIsHidden)

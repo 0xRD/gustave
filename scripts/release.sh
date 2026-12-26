@@ -25,6 +25,11 @@ if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
     exit 1
 fi
 
+if ! grep -qF "New in $version" docs/RELEASE_NOTES.md; then
+    print -u2 "release: write what is new in $version in docs/RELEASE_NOTES.md first"
+    exit 1
+fi
+
 scripts/check.sh
 scripts/build-app.sh
 scripts/verify.sh
@@ -42,9 +47,7 @@ Install with Homebrew: \`brew install --cask 0xrd/tap/gustave\`, or download the
 Not notarized: on first launch, allow it in System Settings, Privacy & Security, Open Anyway.
 Then allow the apps Gustave may control (macOS 27.3 and later) or grant Accessibility (before).
 
-New in 0.1.8: from macOS 27.3, Gustave asks for control of the apps you choose instead of all of
-them. If it already controls all apps, its settings open once to offer less; nothing changes
-until you decide. Earlier versions of macOS work as before.
+$(cat docs/RELEASE_NOTES.md)
 
 See the README for what it does and which
 private functions it uses.

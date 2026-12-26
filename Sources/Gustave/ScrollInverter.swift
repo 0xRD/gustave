@@ -86,9 +86,12 @@ final class ScrollInverter: ObservableObject {
 
     private func recoverTap() {
         guard let port = tap else { return }
-        // A disable can mean the permission was revoked, or limited to some apps, which still
-        // counts as trusted. Never keep a tap in that state, nor switch it back on for ever.
-        if AXIsProcessTrusted() && recovery.shouldRecover(now: ProcessInfo.processInfo.systemUptime) {
+        // A disable can mean the permission was revoked: never keep a tap in that state. With
+        // control of some apps only, being trusted does not say that the tap is allowed, so
+        // it is not switched back on for ever.
+        let isTrusted = AppTrust.isTrusted()
+        let isTrustedForAll = AppTrust.isTrustedForAllApps() ?? isTrusted
+        if isTrustedForAll || (isTrusted && recovery.shouldRecover(now: ProcessInfo.processInfo.systemUptime)) {
             CGEvent.tapEnable(tap: port, enable: true)
         } else {
             remove()

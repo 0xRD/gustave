@@ -5,8 +5,8 @@ import Darwin
 /// (AXUIElement.h) and are looked up at run time, so Gustave still builds with older SDKs and
 /// runs on older systems, where access is all or nothing.
 enum AppTrust {
-    private static let targetKey = constant("kAXTrustedCheckOptionTargetBundleIdentifier")
-    private static let allApplications = constant("kAXTrustedCheckTargetAllApplications")
+    private static let targetKey: CFString? = symbol("kAXTrustedCheckOptionTargetBundleIdentifier")
+    private static let allApplications: CFString? = symbol("kAXTrustedCheckTargetAllApplications")
 
     /// True where the user can allow single apps.
     static let canChooseApps: Bool = {
@@ -48,8 +48,8 @@ enum AppTrust {
         return AXIsProcessTrustedWithOptions([promptKey: prompt, targetKey as String: target] as CFDictionary)
     }
 
-    private static func constant(_ name: String) -> CFString? {
+    private static func symbol<T>(_ name: String) -> T? {
         guard let address = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil }
-        return address.assumingMemoryBound(to: CFString?.self).pointee
+        return address.assumingMemoryBound(to: T?.self).pointee
     }
 }

@@ -123,17 +123,27 @@ final class PlainPaste: ObservableObject {
         // Only carried through the Accessibility queue, never read there.
         let saved = SavedClipboard(items: original, changeCountAfterWrite: changeCountAfterWrite)
         AXQueues.paste.async { [weak self] in
-            let pressed = pid.map(Self.pressPasteMenuItem(pid:)) ?? false
+            let isRefused = pid.map(Self.isRefused(pid:)) ?? false
+            let pressed = !isRefused && (pid.map(Self.pressPasteMenuItem(pid:)) ?? false)
             DispatchQueue.main.async {
                 self?.isPasting = false
-                if !pressed {
+                if isRefused {
+                    NSSound.beep()
+                } else if !pressed {
                     Self.postCommandV()
                 }
-                Self.log.log("plain paste: \(pressed ? "menu item" : "Command+V", privacy: .public), replaced: \(saved.items != nil)")
+                let path = isRefused ? "app not allowed" : pressed ? "menu item" : "Command+V"
+                Self.log.log("plain paste: \(path, privacy: .public), replaced: \(saved.items != nil)")
                 guard let items = saved.items else { return }
                 self?.scheduleRestore(original: items, changeCountAfterWrite: saved.changeCountAfterWrite)
             }
         }
+    }
+
+    /// Whether the user left this app out of those Gustave may control (D40): then nothing is
+    /// pasted, by any path.
+    nonisolated private static func isRefused(pid: pid_t) -> Bool {
+        AppTrust.canChooseApps && AXElement.application(pid).copy(kAXRoleAttribute).0 == .apiDisabled
     }
 
     /// Looks through the menu bar for the item bound to Command+V and presses it.

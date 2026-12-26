@@ -700,13 +700,19 @@ How:
   public (AXUIElement.h, macOS 27.3). They are looked up at run time behind an availability
   check, so Gustave still builds with an older SDK (CI) and runs on macOS 15.
 - `AXIsProcessTrusted()` now only means "maybe at least one app". `AccessScope` tells none,
-  chosen apps and all apps apart. Features run from "chosen apps" on; calls to an app that is
-  not allowed fail like calls to an app that does not answer. The Dock list also needs the
-  Dock itself.
+  chosen apps and all apps apart. Features run from "chosen apps" on. An app that is not
+  allowed refuses every call at once (`kAXErrorAPIDisabled`): it lists no window, is not
+  searched for windows on other Spaces (10,000 refused calls otherwise, 0.4 s of CPU), and
+  plain paste beeps instead of posting Command+V. The Dock list also needs the Dock itself.
+- After any change of access, what listens (tap, observers, hot keys) is set up again.
+- Asking about one app takes about 10 ms, so the questions are asked off the main thread.
 - The settings window lists the Dock and the running apps, each with an Allow button: macOS
   asks about one app at a time. It opens once to offer less to a user who allowed everything.
-- The scroll tap is switched back on at most 3 times in 10 s. Trust alone no longer says that
-  the tap is allowed, and a tap the system refuses must not be fought over for ever.
+- With chosen apps only, the scroll tap is switched back on at most 3 times in 10 s: trust no
+  longer says that the tap is allowed, and a tap the system refuses must not be fought over
+  for ever. With all apps, and on older systems, it is switched back on as before.
+- The settings window is never taller than the screen; its content scrolls.
+- Not covered: apps without a Dock icon cannot be allowed one by one from the list.
 
 To check on a device, by the user: with chosen apps only, the Dock list, Option+Tab, plain
 paste, and whether scroll inversion works without control of all apps.
