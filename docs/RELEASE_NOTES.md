@@ -5,7 +5,7 @@ apps that Apple approved as assistive technology. Gustave now gives the steps in
 button opens the right place in System Settings.
 
 If you allow only the apps you choose, scroll inversion stopped without saying so. Gustave now
-follows each allowed app separately. This part is new and has had little testing on real Macs:
+follows each allowed app separately. This part has not been tried on a Mac set up that way yet:
 if scrolling is not inverted over an allowed app, please open an issue.
 
 macOS 15 to 27.2 work as before, with the system's own dialog.
