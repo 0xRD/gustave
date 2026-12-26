@@ -44,27 +44,86 @@ struct SettingsView: View {
         Card {
             HStack(alignment: .top, spacing: Spacing.md) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Accessibility")
+                    Text(permission.canChooseApps ? "Control of other apps" : "Accessibility")
                         .font(.headline)
-                    Text(permission.isGranted
-                         ? "Gustave can see and arrange windows. It needs nothing else."
-                         : "Gustave needs it to list windows, invert scrolling and paste. Nothing else is asked for.")
+                    Text(permissionDetail)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: Spacing.sm)
-                StatusPill(isOK: permission.isGranted, text: permission.isGranted ? "Allowed" : "Needed")
+                StatusPill(isOK: permission.isGranted, text: permissionStatus)
             }
-            if !permission.isGranted {
+            if !permission.targets.isEmpty {
+                targetList
+            }
+            if permission.canChooseApps {
                 HStack {
                     Spacer()
                     Button("Open Settings") { permission.openSystemSettings() }
-                    Button("Allow Access") { permission.request() }
+                    if permission.scope != .allApps {
+                        Button("Allow All Apps") { permission.requestAllApps() }
+                    }
+                }
+            } else if !permission.isGranted {
+                HStack {
+                    Spacer()
+                    Button("Open Settings") { permission.openSystemSettings() }
+                    Button("Allow Access") { permission.requestAllApps() }
                         .keyboardShortcut(.defaultAction)
                 }
             }
         }
+    }
+
+    private var permissionStatus: String {
+        switch permission.scope {
+        case .none: "Needed"
+        case .chosenApps: "Chosen apps"
+        case .allApps: permission.canChooseApps ? "All apps" : "Allowed"
+        }
+    }
+
+    private var permissionDetail: String {
+        guard permission.canChooseApps else {
+            return permission.isGranted
+                ? "Gustave can see and arrange windows. It needs nothing else."
+                : "Gustave needs it to list windows, invert scrolling and paste. Nothing else is asked for."
+        }
+        switch permission.scope {
+        case .allApps:
+            return "Gustave can control every app. To limit it, open Settings, click the info button next to Gustave and turn off control of your entire Mac. Then choose the apps here."
+        case .chosenApps:
+            return "Gustave lists windows and pastes only in the apps you allow. The Dock window list also needs the Dock."
+        case .none:
+            return "Allow the apps whose windows Gustave may list, and the Dock for its window list. Nothing else is asked for."
+        }
+    }
+
+    /// The Dock, then the running apps: macOS asks about one app at a time.
+    private var targetList: some View {
+        ScrollView {
+            VStack(spacing: Spacing.sm) {
+                ForEach(permission.targets) { target in
+                    HStack {
+                        Text(verbatim: target.name)
+                            .lineLimit(1)
+                        Spacer(minLength: Spacing.sm)
+                        if target.isAllowed {
+                            Label("Allowed", systemImage: "checkmark")
+                                .font(.callout)
+                                .foregroundStyle(Color.gustaveOK)
+                        } else {
+                            Button("Allow") { permission.request(target) }
+                                .controlSize(.small)
+                                .accessibilityLabel(Text(verbatim: "Allow \(target.name)"))
+                        }
+                    }
+                }
+            }
+            .padding(.trailing, Spacing.sm)
+        }
+        .frame(height: 150)
     }
 
     private var featuresCard: some View {
@@ -125,7 +184,9 @@ struct SettingsView: View {
                 isOn: $store.settings.invertTrackpadScroll
             )
             if scrollInverter.isUnavailable {
-                Note("Scroll inversion is unavailable.")
+                Note(permission.scope == .chosenApps
+                     ? "Scroll inversion is unavailable. It may need control of all apps."
+                     : "Scroll inversion is unavailable.")
             }
         }
     }

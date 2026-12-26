@@ -23,7 +23,8 @@ isolated enough that you can read and verify all of it.
 ## Hard rules
 
 1. Accessibility is the only privilege. No Screen Recording, no Input Monitoring, no
-   Automation, no Full Disk Access.
+   Automation, no Full Disk Access. Where macOS can limit it to single apps (27.3 and
+   later), Gustave asks app by app and offers to give back control of all apps (D40).
 2. No network access of any kind. No analytics, no update check.
 3. No third-party dependencies. `Package.swift` must not list any.
 4. No private APIs, except the ones approved in `docs/DECISIONS.md`: Accessibility and
@@ -65,8 +66,9 @@ Mac:
 ## Residual risk
 
 Accessibility is inherently broad. If Gustave itself is compromised, an attacker can
-read and drive any app. Gustave reduces this by being small, offline and dependency
-free, not by removing the privilege. A self-signed build is not notarized: it is meant
+read and drive every app Gustave may control: any app before macOS 27.3, and from 27.3 only
+the ones you allowed, unless you allow all. Gustave also reduces this by being small, offline
+and dependency free. A self-signed build is not notarized: it is meant
 to be built by its user from source.
 
 ## Verification checklist

@@ -16,7 +16,8 @@ from login:
   Command+Shift+V too if you like.
 
 It needs Accessibility and nothing else: no Screen Recording, no Input Monitoring, no
-network, no dependencies, no auto-update. Each feature is one switch, and a switch that is
+network, no dependencies, no auto-update. From macOS 27.3 you choose which apps it may
+control, instead of all of them. Each feature is one switch, and a switch that is
 off is uninstalled, not paused.
 
 <picture>
@@ -59,8 +60,10 @@ in your login keychain and trusts it for code signing only (macOS asks you to co
 rebuild is then signed the same way, so the permission survives updates. Nothing leaves your
 Mac.
 
-**First run.** The settings window opens. Click Allow Access, turn Gustave on in System
-Settings, Privacy & Security, Accessibility, then turn on the features you want. "Open at
+**First run.** The settings window opens. From macOS 27.3, click Allow next to the Dock and
+the apps whose windows you want listed; Allow All Apps is there if you prefer. On earlier
+versions, click Allow Access and turn Gustave on in System Settings, Privacy & Security,
+Accessibility. Then turn on the features you want. "Open at
 login" works best from the copy in /Applications. Gustave then runs out of sight; open it
 again from Finder or Spotlight to see its settings.
 
@@ -126,6 +129,14 @@ They grant nothing beyond Accessibility. The reasoning for each is in
 [`docs/DECISIONS.md`](docs/DECISIONS.md) (D17, D25, D26) and the threat model in
 [`SECURITY.md`](SECURITY.md).
 
+## Give it less access (macOS 27.3)
+
+An access given before macOS 27.3 still covers every app. After the update Gustave shows its
+settings once, to offer less: click Open Settings, then the info button next to Gustave, turn
+off control of your entire Mac, and allow single apps from Gustave's settings. In an app you
+did not allow, Gustave does not list windows. If scroll inversion stops, it needs control of
+all apps on your Mac: Gustave says so under the switch.
+
 ## Update
 
 With Homebrew, `brew upgrade --cask gustave`. Homebrew quits Gustave, replaces it and opens
@@ -150,7 +161,8 @@ so switching between them needs the Accessibility permission granted once more.
 
 1. Turn off Open at login if it is on, then quit Gustave from its settings window.
 2. Delete Gustave.app (or `brew uninstall --cask gustave`).
-3. Remove it from System Settings, Privacy & Security, Accessibility.
+3. Remove it from System Settings, Privacy & Security: System & App Protection Override from
+   macOS 27.3, Accessibility before.
 4. If you built from source, delete the "Gustave Local Signing" certificate in Keychain
    Access, login keychain.
 5. Optional: `defaults delete io.github.0xrd.gustave`.

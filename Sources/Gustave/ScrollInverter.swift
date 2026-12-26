@@ -1,6 +1,7 @@
 import ApplicationServices
 import Combine
 import CoreGraphics
+import Foundation
 import GustaveCore
 
 /// Owns the only event tap in the app. The tap exists only while inversion is wanted and
@@ -11,6 +12,7 @@ final class ScrollInverter: ObservableObject {
     @Published private(set) var isUnavailable = false
 
     private var settings = Settings()
+    private var recovery = TapRecovery()
     private var tap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
 
@@ -84,12 +86,13 @@ final class ScrollInverter: ObservableObject {
 
     private func recoverTap() {
         guard let port = tap else { return }
-        // A disable can mean the permission was revoked. Never keep a tap in that state.
-        if AXIsProcessTrusted() {
+        // A disable can mean the permission was revoked, or limited to some apps, which still
+        // counts as trusted. Never keep a tap in that state, nor switch it back on for ever.
+        if AXIsProcessTrusted() && recovery.shouldRecover(now: ProcessInfo.processInfo.systemUptime) {
             CGEvent.tapEnable(tap: port, enable: true)
         } else {
             remove()
-            // Shown until the permission notification arrives and settles the state.
+            // Shown until the permission or a switch changes.
             isUnavailable = true
         }
     }

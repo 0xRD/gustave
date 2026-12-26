@@ -40,7 +40,13 @@ gh release create "$tag" "$archive" --title "Gustave $version" --notes "$(cat <<
 Install with Homebrew: \`brew install --cask 0xrd/tap/gustave\`, or download the archive below.
 
 Not notarized: on first launch, allow it in System Settings, Privacy & Security, Open Anyway.
-Then grant Accessibility when Gustave asks. See the README for what it does and which
+Then allow the apps Gustave may control (macOS 27.3 and later) or grant Accessibility (before).
+
+New in 0.1.8: from macOS 27.3, Gustave asks for control of the apps you choose instead of all of
+them. If it already controls all apps, its settings open once to offer less; nothing changes
+until you decide. Earlier versions of macOS work as before.
+
+See the README for what it does and which
 private functions it uses.
 
 SHA-256 of $(basename "$archive"): $sha

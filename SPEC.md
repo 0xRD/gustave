@@ -142,8 +142,9 @@ Small window, no menu bar item. No Dock icon while running in the background (ac
 app); while the settings window is open, Gustave shows in the Dock with its icon and has its
 app menu, and goes back to the background when the window closes. Opened on first launch,
 whenever Accessibility is missing, and when the app is opened again from Finder or
-Spotlight. Contents: one toggle per feature, launch at login, Accessibility status with
-a button to request or open System Settings, Quit button.
+Spotlight. From macOS 27.3 it also opens once when Gustave may control every app, to offer
+a smaller access. Contents: one toggle per feature, launch at login, Accessibility status with
+a button to request or open System Settings, the apps Gustave may control (27.3), Quit button.
 
 - Settings persist locally (UserDefaults, JSON, tolerant decoding of missing keys).
 - Launch at login uses `SMAppService.mainApp`.
@@ -154,6 +155,11 @@ a button to request or open System Settings, Quit button.
 Accessibility only. The app reacts to permission changes without polling by observing
 the `com.apple.accessibility.api` distributed notification, then re-applies its
 features. Feature code must tolerate permission being revoked while running.
+
+What is asked for depends on the version of macOS (D40):
+- 27.3 and later: only the apps the user picks, plus the Dock for its window list. Control of
+  all apps stays possible, and is never asked for first.
+- Before: Accessibility is all or nothing, so all.
 
 ## Identity and signing
 

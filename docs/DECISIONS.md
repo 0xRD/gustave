@@ -690,6 +690,27 @@ Device checks (manual):
 - Turn the feature off: Control+Shift+V reaches the front app again.
 - With Also Command+Shift+V on, it pastes plain text in Mail; turned off, Mail quotes again.
 
+### D40. Only the apps the user picks, from macOS 27.3
+Decided 2026-12-26 at the user's request. macOS 27.3 can limit the control of other apps to
+single apps ("System & App Protection Override" in Privacy & Security). An access given before
+the update still covers everything, so Gustave offers to reduce it.
+
+How:
+- `kAXTrustedCheckOptionTargetBundleIdentifier` and `kAXTrustedCheckTargetAllApplications` are
+  public (AXUIElement.h, macOS 27.3). They are looked up at run time behind an availability
+  check, so Gustave still builds with an older SDK (CI) and runs on macOS 15.
+- `AXIsProcessTrusted()` now only means "maybe at least one app". `AccessScope` tells none,
+  chosen apps and all apps apart. Features run from "chosen apps" on; calls to an app that is
+  not allowed fail like calls to an app that does not answer. The Dock list also needs the
+  Dock itself.
+- The settings window lists the Dock and the running apps, each with an Allow button: macOS
+  asks about one app at a time. It opens once to offer less to a user who allowed everything.
+- The scroll tap is switched back on at most 3 times in 10 s. Trust alone no longer says that
+  the tap is allowed, and a tap the system refuses must not be fought over for ever.
+
+To check on a device, by the user: with chosen apps only, the Dock list, Option+Tab, plain
+paste, and whether scroll inversion works without control of all apps.
+
 ## Verified on device
 
 - 2026-11-01, macOS 26.6: codesign refuses an untrusted self-signed identity ("no identity

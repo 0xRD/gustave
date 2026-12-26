@@ -113,6 +113,11 @@ Status: [ ] todo, [~] in progress, [x] done.
 - [~] M6.1 Control+Shift+V pastes the clipboard's text without formatting (D39).
   - Accept (manual): the checks at the end of D39.
 
+## M7. Only the access needed
+
+- [~] M7.1 From macOS 27.3, control of chosen apps instead of all (D40).
+  - Accept (manual): the checks at the end of D40.
+
 ## M5. Hardening and release
 
 - [ ] M5.0 Move the scroll event tap to its own thread and run loop, so a main-thread stall
