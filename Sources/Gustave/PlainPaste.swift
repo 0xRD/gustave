@@ -143,7 +143,8 @@ final class PlainPaste: ObservableObject {
     /// Whether the user left this app out of those Gustave may control (D40): then nothing is
     /// pasted, by any path.
     nonisolated private static func isRefused(pid: pid_t) -> Bool {
-        AppTrust.canChooseApps && AXElement.application(pid).copy(kAXRoleAttribute).0 == .apiDisabled
+        AppTrust.isTrustedForAllApps() == false
+            && AXElement.application(pid).copy(kAXRoleAttribute).0 == .apiDisabled
     }
 
     /// Looks through the menu bar for the item bound to Command+V and presses it.
