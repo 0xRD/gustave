@@ -131,10 +131,13 @@ final class AccessibilityPermission: ObservableObject {
         }
         isReading = true
         let apps = Self.runningApps()
+        let dockPIDs = Set(NSRunningApplication.runningApplications(
+            withBundleIdentifier: DockProbe.dockBundleIdentifier).map(\.processIdentifier))
         queue.async { [weak self] in
             let scope = Self.readScope()
             let isDockAllowed = AppTrust.isTrusted(for: DockProbe.dockBundleIdentifier)
-            let targets = scope == .allApps ? [] : Self.readTargets(apps, isDockAllowed: isDockAllowed)
+            let targets = scope == .allApps ? [] : Self.readTargets(
+                apps, dockPIDs: dockPIDs, isDockAllowed: isDockAllowed)
             let allowedPIDs = targets.filter(\.isAllowed).reduce(into: Set<pid_t>()) { $0.formUnion($1.pids) }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -185,9 +188,9 @@ final class AccessibilityPermission: ObservableObject {
     }
 
     nonisolated private static func readTargets(
-        _ apps: [Target], isDockAllowed: Bool
+        _ apps: [Target], dockPIDs: Set<pid_t>, isDockAllowed: Bool
     ) -> [Target] {
-        [Target(id: DockProbe.dockBundleIdentifier, name: "Dock", pids: [], isAllowed: isDockAllowed)]
+        [Target(id: DockProbe.dockBundleIdentifier, name: "Dock", pids: dockPIDs, isAllowed: isDockAllowed)]
             + apps.map { Target(id: $0.id, name: $0.name, pids: $0.pids, isAllowed: AppTrust.isTrusted(for: $0.id)) }
     }
 }

@@ -15,11 +15,27 @@ final class ScrollInverter: ObservableObject {
 
     private var settings = Settings()
     private var recovery = TapRecovery()
+    private var wanted: Set<ScrollTapTarget> = []
+    private var retry: DispatchWorkItem?
     private var taps: [ScrollTapTarget: (port: CFMachPort, source: CFRunLoopSource?)] = [:]
 
     func update(settings: Settings, targets: Set<ScrollTapTarget>) {
         self.settings = settings
-        let wanted = ScrollRule.needsEventTap(settings) ? targets : []
+        wanted = ScrollRule.needsEventTap(settings) ? targets : []
+        retry?.cancel()
+        retry = nil
+        installWanted()
+        // An app that has just started may not take a tap yet: once more, a little later.
+        if !isUnavailable && taps.count < wanted.count {
+            let work = DispatchWorkItem { [weak self] in
+                MainActor.assumeIsolated { self?.installWanted() }
+            }
+            retry = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+        }
+    }
+
+    private func installWanted() {
         for target in taps.keys where !wanted.contains(target) {
             remove(target)
         }
@@ -85,9 +101,10 @@ final class ScrollInverter: ObservableObject {
         event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: ScrollRule.inverted(pointDelta))
     }
 
-    /// The system does not say which tap it switched off.
+    /// The system does not say which tap it switched off, and tells it once per tap: the first
+    /// call switches them all on again, and the others have nothing left to do.
     private func recoverTaps() {
-        guard !taps.isEmpty else { return }
+        guard taps.values.contains(where: { !CGEvent.tapIsEnabled(tap: $0.port) }) else { return }
         // A disable can mean the permission was revoked: never keep a tap in that state. With
         // control of some apps only, being trusted does not say that the tap is allowed, so
         // it is not switched back on for ever.
@@ -98,10 +115,11 @@ final class ScrollInverter: ObservableObject {
                 CGEvent.tapEnable(tap: port, enable: true)
             }
         } else {
+            retry?.cancel()
             for target in taps.keys {
                 remove(target)
             }
-            // Shown until the permission or a switch changes.
+            // Shown until the permission, a switch or the allowed apps running change.
             isUnavailable = true
         }
     }

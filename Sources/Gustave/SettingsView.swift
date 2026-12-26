@@ -225,7 +225,7 @@ struct SettingsView: View {
             if scrollInverter.isUnavailable {
                 Note("Scroll inversion is unavailable.")
             } else if permission.scope == .chosenApps {
-                Note("Only over the windows of the apps you allow.")
+                Note("Only over the apps marked Allowed above.")
             }
         }
     }

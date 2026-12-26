@@ -44,7 +44,7 @@ isolated enough that you can read and verify all of it.
 | Malicious update or supply chain compromise | No updater, no dependencies. Users build from source; checksummed releases are planned (TASKS.md, M5.4). |
 | Spoofed titles (bidi overrides, zero-width characters, huge strings) | `displayTitle` sanitises and bounds input. Covered by unit tests. |
 | A hung app freezes Gustave | AX calls run on a serial background queue with 0.3 s timeouts. Results carry a generation token so stale replies are dropped. |
-| Event tap abuse | The only tap handles scroll-wheel events, does constant-time work, and never reads keys. The tap is installed only while scroll inversion is on. |
+| Event tap abuse | The only tap handles scroll-wheel events, does constant-time work, and never reads keys. With control of chosen apps only, there is one such tap per allowed app instead of one for all. They are installed only while scroll inversion is on. |
 | Permission lost after a rebuild (ad-hoc signature) | Stable self-signed identity (`scripts/make-cert.sh`) so the designated requirement stays the same. |
 | Private API changes in a macOS update | Looked up with `dlsym` at run time, never linked. Missing symbols turn the feature off for other Spaces, and the app still launches. Signatures are reviewed on each macOS major release. |
 | Tampered binary on disk | Hardened runtime and signature. `codesign --verify --strict` is part of `scripts/verify.sh`. |
