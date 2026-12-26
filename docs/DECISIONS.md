@@ -717,6 +717,31 @@ How:
 To check on a device, by the user: with chosen apps only, the Dock list, Option+Tab, plain
 paste, and whether scroll inversion works without control of all apps.
 
+### D41. macOS 27.3 shows no dialog for Gustave: say how, and tap each app
+Decided 2026-12-26, after a report that Allow and Allow All Apps in 0.1.8 did nothing. This
+replaces the Allow buttons of D40.
+
+Found on 27.3.1 with an ad hoc probe app: `AXIsProcessTrustedWithOptions` with the prompt
+option shows nothing, for one app, for all apps or without a target. The log of
+`universalAccessAuthWarn` (subsystem `com.apple.accessibility.per-app-access`) ends with
+`phase=notEntitled`: the dialog is kept for apps that hold
+`com.apple.developer.assistive-technology`, which Apple grants to assistive apps only. Not an
+option for Gustave. Rectangle, AeroSpace and Ghostty report the same.
+
+- From 27.3 there is no Allow button. The settings window gives the steps in the words of
+  System Settings and one button opens the right pane. Gustave still asks once at that moment:
+  the pane has a "Recently Requested" menu. The list of apps only shows what is allowed.
+- Before 27.3 nothing changes: Allow Access shows the system's dialog.
+- With chosen apps only, a session event tap is created but receives nothing (reported by
+  Rectangle, pull request 2022), so scroll inversion stopped without a word. Gustave now puts
+  one tap on each allowed app (`CGEvent.tapCreateForPid`), and follows apps that start or quit.
+- Plain paste's Command+V goes to the allowed app only (`postToPid`), not to the session.
+- What is allowed is read again at launch, when an app starts or quits, and when the user
+  leaves System Settings.
+
+To check on a device, by the user, with chosen apps only: Gustave under Recently Requested, the
+Dock list, Option+Tab, plain paste, and scroll inversion over an allowed app and over another.
+
 ## Verified on device
 
 - 2026-11-01, macOS 26.6: codesign refuses an untrusted self-signed identity ("no identity

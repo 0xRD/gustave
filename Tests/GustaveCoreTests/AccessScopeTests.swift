@@ -22,6 +22,13 @@ import Testing
     #expect(!AccessScope.none.shouldOfferLess(canChooseApps: true, wasOffered: false))
 }
 
+@Test func chosenAppsGetOneScrollTapEach() {
+    #expect(ScrollTapTarget.targets(scope: .allApps, allowedPIDs: []) == [.everyApp])
+    #expect(ScrollTapTarget.targets(scope: .chosenApps, allowedPIDs: [10, 11]) == [.app(10), .app(11)])
+    #expect(ScrollTapTarget.targets(scope: .chosenApps, allowedPIDs: []).isEmpty)
+    #expect(ScrollTapTarget.targets(scope: .none, allowedPIDs: [10]).isEmpty)
+}
+
 @Test func tapRecoveryGivesUpOnARefusalAndForgetsOldOnes() {
     var recovery = TapRecovery()
     let answers = [100.0, 100, 100, 101, 111].map { recovery.shouldRecover(now: $0) }

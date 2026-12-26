@@ -1,3 +1,5 @@
+import Darwin
+
 /// Which apps the user lets Gustave control.
 public enum AccessScope: Equatable, Sendable {
     case none
@@ -20,6 +22,22 @@ public enum AccessScope: Equatable, Sendable {
     /// Offer the smaller access once, to a user whose macOS can limit an access given before.
     public func shouldOfferLess(canChooseApps: Bool, wasOffered: Bool) -> Bool {
         self == .allApps && canChooseApps && !wasOffered
+    }
+}
+
+/// What a scroll tap listens to.
+public enum ScrollTapTarget: Hashable, Sendable {
+    case everyApp
+    case app(pid_t)
+
+    /// With chosen apps only, macOS lets a tap on every app be created but never sends it an
+    /// event, so each allowed app gets its own.
+    public static func targets(scope: AccessScope, allowedPIDs: Set<pid_t>) -> Set<ScrollTapTarget> {
+        switch scope {
+        case .none: []
+        case .chosenApps: Set(allowedPIDs.map(ScrollTapTarget.app))
+        case .allApps: [.everyApp]
+        }
     }
 }
 

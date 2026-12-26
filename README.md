@@ -60,9 +60,11 @@ in your login keychain and trusts it for code signing only (macOS asks you to co
 rebuild is then signed the same way, so the permission survives updates. Nothing leaves your
 Mac.
 
-**First run.** The settings window opens. From macOS 27.3, click Allow next to the Dock and
-the apps whose windows you want listed; Allow All Apps is there if you prefer. On earlier
-versions, click Allow Access and turn Gustave on in System Settings, Privacy & Security,
+**First run.** The settings window opens. From macOS 27.3, macOS shows no dialog for apps like
+Gustave: click Open Settings, then + under the list, pick Gustave and Choose Apps, and add the
+apps whose windows you want, and the Dock (in /System/Library/CoreServices) for its window
+list. Set each one to Always. Override System Protections allows every app instead. On earlier
+versions of macOS, click Allow Access and turn Gustave on in System Settings, Privacy & Security,
 Accessibility. Then turn on the features you want. "Open at
 login" works best from the copy in /Applications. Gustave then runs out of sight; open it
 again from Finder or Spotlight to see its settings.
@@ -133,9 +135,8 @@ They grant nothing beyond Accessibility. The reasoning for each is in
 
 An access given before macOS 27.3 still covers every app. After the update Gustave shows its
 settings once, to offer less: click Open Settings, then the info button next to Gustave, turn
-off control of your entire Mac, and allow single apps from Gustave's settings. In an app you
-did not allow, Gustave does not list windows. If scroll inversion stops, it needs control of
-all apps on your Mac: Gustave says so under the switch.
+off control of your entire Mac, then add single apps there with +, each set to Always. In an
+app you did not allow, Gustave lists no window, does not paste and does not invert scrolling.
 
 ## Update
 

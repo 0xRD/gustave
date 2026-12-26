@@ -41,16 +41,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] _ in self?.settingsWindow.show() }
 
         subscription = store.$settings
-            .combineLatest(permission.$scope, permission.$isDockAllowed)
-            .sink { [weak self] settings, scope, isDockAllowed in
+            .combineLatest(permission.$scope, permission.$isDockAllowed, permission.$allowedPIDs)
+            .sink { [weak self] settings, scope, isDockAllowed, allowedPIDs in
                 guard let self else { return }
                 // What listens to other apps may not survive a change of access without
                 // saying so: it is taken down and set up again.
                 if let appliedScope = self.appliedScope, appliedScope != scope {
-                    self.apply(settings, scope: .none, isDockAllowed: false)
+                    self.apply(settings, scope: .none, isDockAllowed: false, allowedPIDs: [])
                 }
                 self.appliedScope = scope
-                self.apply(settings, scope: scope, isDockAllowed: isDockAllowed)
+                self.apply(settings, scope: scope, isDockAllowed: isDockAllowed, allowedPIDs: allowedPIDs)
             }
 
         // Once, after an update of macOS that can limit an access given before.
@@ -68,9 +68,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func apply(_ settings: Settings, scope: AccessScope, isDockAllowed: Bool) {
+    private func apply(_ settings: Settings, scope: AccessScope, isDockAllowed: Bool, allowedPIDs: Set<pid_t>) {
         let isGranted = scope.isGranted
-        scrollInverter.update(settings: settings, isPermissionGranted: isGranted)
+        scrollInverter.update(settings: settings, targets: ScrollTapTarget.targets(scope: scope, allowedPIDs: allowedPIDs))
         dockPanel.setEnabled(
             settings.dockListEnabled && isGranted && isDockAllowed,
             hoverDelay: settings.dockHoverDelay

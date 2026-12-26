@@ -4,8 +4,10 @@ import CoreGraphics
 import Foundation
 import GustaveCore
 
-/// Owns the only event tap in the app. The tap exists only while inversion is wanted and
-/// permitted, and it sees nothing but scroll-wheel events.
+/// Owns the only event taps in the app: one for every app, or one per allowed app when the user
+/// chose apps (macOS 27.3), because the system then accepts a tap on everything but never sends
+/// it an event. They exist only while inversion is wanted and permitted, and see nothing but
+/// scroll-wheel events.
 @MainActor
 final class ScrollInverter: ObservableObject {
     /// True when inversion is wanted but the system refused the tap.
@@ -13,49 +15,48 @@ final class ScrollInverter: ObservableObject {
 
     private var settings = Settings()
     private var recovery = TapRecovery()
-    private var tap: CFMachPort?
-    private var runLoopSource: CFRunLoopSource?
+    private var taps: [ScrollTapTarget: (port: CFMachPort, source: CFRunLoopSource?)] = [:]
 
-    func update(settings: Settings, isPermissionGranted: Bool) {
+    func update(settings: Settings, targets: Set<ScrollTapTarget>) {
         self.settings = settings
-        if ScrollRule.needsEventTap(settings) && isPermissionGranted {
-            install()
-        } else {
-            remove()
+        let wanted = ScrollRule.needsEventTap(settings) ? targets : []
+        for target in taps.keys where !wanted.contains(target) {
+            remove(target)
         }
+        for target in wanted where taps[target] == nil {
+            install(target)
+        }
+        // One app that quit meanwhile has no tap; none at all is a refusal.
+        isUnavailable = !wanted.isEmpty && taps.isEmpty
     }
 
-    private func install() {
-        guard tap == nil else { return }
-        guard let port = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: CGEventMask(1) << CGEventType.scrollWheel.rawValue,
-            callback: scrollTapCallback,
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else {
-            isUnavailable = true
-            return
+    private func install(_ target: ScrollTapTarget) {
+        let mask = CGEventMask(1) << CGEventType.scrollWheel.rawValue
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        let created = switch target {
+        case .everyApp:
+            CGEvent.tapCreate(
+                tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+                eventsOfInterest: mask, callback: scrollTapCallback, userInfo: me)
+        case .app(let pid):
+            CGEvent.tapCreateForPid(
+                pid: pid, place: .headInsertEventTap, options: .defaultTap,
+                eventsOfInterest: mask, callback: scrollTapCallback, userInfo: me)
         }
+        guard let port = created else { return }
         let source = CFMachPortCreateRunLoopSource(nil, port, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: port, enable: true)
-        tap = port
-        runLoopSource = source
-        isUnavailable = false
+        taps[target] = (port, source)
     }
 
-    private func remove() {
-        isUnavailable = false
-        guard let port = tap else { return }
+    private func remove(_ target: ScrollTapTarget) {
+        guard let (port, source) = taps.removeValue(forKey: target) else { return }
         CGEvent.tapEnable(tap: port, enable: false)
-        if let runLoopSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+        if let source {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
         }
         CFMachPortInvalidate(port)
-        tap = nil
-        runLoopSource = nil
     }
 
     fileprivate func handle(type: CGEventType, event: CGEvent) {
@@ -63,7 +64,7 @@ final class ScrollInverter: ObservableObject {
         case .scrollWheel:
             invertIfNeeded(event)
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            recoverTap()
+            recoverTaps()
         default:
             break
         }
@@ -84,17 +85,22 @@ final class ScrollInverter: ObservableObject {
         event.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: ScrollRule.inverted(pointDelta))
     }
 
-    private func recoverTap() {
-        guard let port = tap else { return }
+    /// The system does not say which tap it switched off.
+    private func recoverTaps() {
+        guard !taps.isEmpty else { return }
         // A disable can mean the permission was revoked: never keep a tap in that state. With
         // control of some apps only, being trusted does not say that the tap is allowed, so
         // it is not switched back on for ever.
         let isTrusted = AppTrust.isTrusted()
         let isTrustedForAll = AppTrust.isTrustedForAllApps() ?? isTrusted
         if isTrustedForAll || (isTrusted && recovery.shouldRecover(now: ProcessInfo.processInfo.systemUptime)) {
-            CGEvent.tapEnable(tap: port, enable: true)
+            for (port, _) in taps.values where !CGEvent.tapIsEnabled(tap: port) {
+                CGEvent.tapEnable(tap: port, enable: true)
+            }
         } else {
-            remove()
+            for target in taps.keys {
+                remove(target)
+            }
             // Shown until the permission or a switch changes.
             isUnavailable = true
         }

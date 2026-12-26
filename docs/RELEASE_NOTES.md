@@ -1,5 +1,10 @@
-**New in 0.1.8: only the access you choose**
+**New in 0.1.9: allowing apps on macOS 27.3**
 
-From macOS 27.3, Gustave asks for control of the apps you choose instead of all of them. If it
-already controls all apps, its settings open once to offer less; nothing changes until you
-decide. Earlier versions of macOS work as before.
+The Allow buttons of 0.1.8 did nothing: from macOS 27.3, the system shows its dialog only for
+apps that Apple approved as assistive technology. Gustave now gives the steps instead, and one
+button opens the right place in System Settings.
+
+If you allow only the apps you choose, scroll inversion now works over those apps, one by one;
+before, it stopped without saying so.
+
+macOS 15 to 27.2 work as before, with the system's own dialog.

@@ -136,7 +136,7 @@ final class PlainPaste: ObservableObject {
                 if isRefused {
                     NSSound.beep()
                 } else if !pressed {
-                    Self.postCommandV()
+                    Self.postCommandV(to: isLimited ? pid : nil)
                 }
                 let path = isRefused ? "app not allowed" : pressed ? "menu item" : "Command+V"
                 Self.log.log("plain paste: \(path, privacy: .public), replaced: \(saved.items != nil)")
@@ -224,7 +224,8 @@ final class PlainPaste: ObservableObject {
 
     /// For apps without a Paste menu item. Keyboard events from the user are held back for a
     /// moment, so the Control and Shift still down do not join the Command.
-    private static func postCommandV() {
+    /// `pid`: the allowed app to send it to when only chosen apps are, nil for the app in front.
+    private static func postCommandV(to pid: pid_t?) {
         let source = CGEventSource(stateID: .combinedSessionState)
         source?.setLocalEventsFilterDuringSuppressionState(
             [.permitLocalMouseEvents, .permitSystemDefinedEvents],
@@ -237,7 +238,12 @@ final class PlainPaste: ObservableObject {
         }
         down.flags = .maskCommand
         up.flags = .maskCommand
-        down.post(tap: .cgAnnotatedSessionEventTap)
-        up.post(tap: .cgAnnotatedSessionEventTap)
+        for event in [down, up] {
+            if let pid {
+                event.postToPid(pid)
+            } else {
+                event.post(tap: .cgAnnotatedSessionEventTap)
+            }
+        }
     }
 }

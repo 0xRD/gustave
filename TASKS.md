@@ -117,6 +117,8 @@ Status: [ ] todo, [~] in progress, [x] done.
 
 - [~] M7.1 From macOS 27.3, control of chosen apps instead of all (D40).
   - Accept (manual): the checks at the end of D40.
+- [~] M7.2 No dead buttons where macOS shows no dialog, scroll inversion per app (D41).
+  - Accept (manual): the checks at the end of D41.
 
 ## M5. Hardening and release
 

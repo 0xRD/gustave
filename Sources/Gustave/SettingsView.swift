@@ -65,26 +65,53 @@ struct SettingsView: View {
                 Spacer(minLength: Spacing.sm)
                 StatusPill(isOK: permission.isGranted, text: permissionStatus)
             }
-            if !permission.targets.isEmpty {
-                targetList
-            }
             if permission.canChooseApps {
+                if !permission.isGranted {
+                    setUpSteps
+                }
+                if permission.scope == .chosenApps {
+                    targetList
+                }
                 HStack {
-                    Spacer()
-                    Button("Open Settings") { permission.openSystemSettings() }
-                    if permission.scope != .allApps {
-                        Button("Allow All Apps") { permission.requestAllApps() }
+                    if permission.scope != .allApps && !permission.isDockAllowed {
+                        Button("Show the Dock App in Finder") { permission.showDockInFinder() }
                     }
+                    Spacer()
+                    Button("Open Settings") { permission.setUpInSystemSettings() }
+                        .modifier(DefaultAction(isOn: !permission.isGranted))
                 }
             } else if !permission.isGranted {
                 HStack {
                     Spacer()
                     Button("Open Settings") { permission.openSystemSettings() }
-                    Button("Allow Access") { permission.requestAllApps() }
+                    Button("Allow Access") { permission.request() }
                         .keyboardShortcut(.defaultAction)
                 }
             }
         }
+    }
+
+    /// macOS 27.3 shows no dialog for Gustave (D41): the user adds it, so say exactly how, in
+    /// the words of System Settings.
+    private var setUpSteps: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            step(1, "Click Open Settings, then + under the list, and pick Gustave, under Recently Requested or with Choose App.")
+            step(2, "Click Choose Apps.")
+            step(3, "Add the apps whose windows you want, and the Dock for its window list. Set each one to Always.")
+            Note("The Dock is in /System/Library/CoreServices. Override System Protections allows every app instead.")
+        }
+    }
+
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text(verbatim: "\(number).")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.callout)
+        .accessibilityElement(children: .combine)
     }
 
     private var permissionStatus: String {
@@ -103,15 +130,16 @@ struct SettingsView: View {
         }
         switch permission.scope {
         case .allApps:
-            return "Gustave can control every app. To limit it, open Settings, click the info button next to Gustave and turn off control of your entire Mac. Then choose the apps here."
+            return "Gustave can control every app. To limit it, open Settings, click the info button next to Gustave and turn off control of your entire Mac. Then add the apps you want there, and the Dock for its window list."
         case .chosenApps:
-            return "Gustave lists windows and pastes only in the apps you allow. The Dock window list also needs the Dock."
+            return "Gustave works only in the apps you allow. To add one, open Settings, click the info button next to Gustave, then +, and set the app to Always."
         case .none:
-            return "Allow the apps whose windows Gustave may list, and the Dock for its window list. Nothing else is asked for."
+            return "Gustave needs it to list windows, invert scrolling and paste. macOS lets you allow only the apps you choose, in System Settings."
         }
     }
 
-    /// The Dock, then the running apps: macOS asks about one app at a time.
+    /// The Dock, then the running apps. Shown only: macOS lets nobody but the user change it, in
+    /// System Settings.
     private var targetList: some View {
         ScrollView {
             VStack(spacing: Spacing.sm) {
@@ -125,9 +153,9 @@ struct SettingsView: View {
                                 .font(.callout)
                                 .foregroundStyle(Color.gustaveOK)
                         } else {
-                            Button("Allow") { permission.request(target) }
-                                .controlSize(.small)
-                                .accessibilityLabel(Text(verbatim: "Allow \(target.name)"))
+                            Text("Not allowed")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -195,9 +223,9 @@ struct SettingsView: View {
                 isOn: $store.settings.invertTrackpadScroll
             )
             if scrollInverter.isUnavailable {
-                Note(permission.scope == .chosenApps
-                     ? "Scroll inversion is unavailable. It may need control of all apps."
-                     : "Scroll inversion is unavailable.")
+                Note("Scroll inversion is unavailable.")
+            } else if permission.scope == .chosenApps {
+                Note("Only over the windows of the apps you allow.")
             }
         }
     }
@@ -281,6 +309,18 @@ private struct StatusPill: View {
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, 3)
             .background(isOK ? Color.gustaveOKWash : Color.gustaveWarningWash, in: Capsule())
+    }
+}
+
+private struct DefaultAction: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.keyboardShortcut(.defaultAction)
+        } else {
+            content
+        }
     }
 }
 

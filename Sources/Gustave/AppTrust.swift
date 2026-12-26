@@ -19,33 +19,27 @@ enum AppTrust {
     /// Nil where the system does not make the difference.
     static func isTrustedForAllApps() -> Bool? {
         guard canChooseApps, let allApplications else { return nil }
-        return check(allApplications, prompt: false)
+        return check(allApplications)
     }
 
     /// Where access is all or nothing, the same answer for every app.
     static func isTrusted(for bundleIdentifier: String) -> Bool {
-        canChooseApps ? check(bundleIdentifier as CFString, prompt: false) : isTrusted()
+        canChooseApps ? check(bundleIdentifier as CFString) : isTrusted()
     }
 
-    /// The system asks the user. The answer comes later, through the usual notification.
-    static func request(_ bundleIdentifier: String) {
-        guard canChooseApps else { return requestAllApps() }
-        _ = check(bundleIdentifier as CFString, prompt: true)
-    }
-
-    static func requestAllApps() {
-        if canChooseApps, let allApplications {
-            _ = check(allApplications, prompt: true)
-        } else {
-            _ = AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
-        }
+    /// Before macOS 27.3 the system asks the user, and the answer comes later, through the usual
+    /// notification. From 27.3 it shows its dialog only for apps to which Apple gave the
+    /// assistive technology entitlement: for Gustave nothing appears, whatever the app asked
+    /// about, and the user has to add it in System Settings (D41).
+    static func request() {
+        _ = AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
     }
 
     private static var promptKey: String { kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String }
 
-    private static func check(_ target: CFString, prompt: Bool) -> Bool {
+    private static func check(_ target: CFString) -> Bool {
         guard let targetKey else { return false }
-        return AXIsProcessTrustedWithOptions([promptKey: prompt, targetKey as String: target] as CFDictionary)
+        return AXIsProcessTrustedWithOptions([targetKey as String: target] as CFDictionary)
     }
 
     private static func symbol<T>(_ name: String) -> T? {
