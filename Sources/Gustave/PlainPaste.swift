@@ -123,10 +123,16 @@ final class PlainPaste: ObservableObject {
         // Only carried through the Accessibility queue, never read there.
         let saved = SavedClipboard(items: original, changeCountAfterWrite: changeCountAfterWrite)
         AXQueues.paste.async { [weak self] in
-            let isRefused = pid.map(Self.isRefused(pid:)) ?? false
-            let pressed = !isRefused && (pid.map(Self.pressPasteMenuItem(pid:)) ?? false)
+            // With chosen apps only (D40), nothing is pasted, by any path, in an app that does
+            // not answer as an allowed one.
+            let isLimited = AppTrust.isTrustedForAllApps() == false
+            let isAllowed = !isLimited || (pid.map(Self.answers(pid:)) ?? false)
+            let pressed = isAllowed && (pid.map(Self.pressPasteMenuItem(pid:)) ?? false)
             DispatchQueue.main.async {
                 self?.isPasting = false
+                // Command+V goes to the app in front, which must still be the one just checked.
+                let isRefused = !pressed && (!isAllowed
+                    || (isLimited && NSWorkspace.shared.frontmostApplication?.processIdentifier != pid))
                 if isRefused {
                     NSSound.beep()
                 } else if !pressed {
@@ -140,11 +146,8 @@ final class PlainPaste: ObservableObject {
         }
     }
 
-    /// Whether the user left this app out of those Gustave may control (D40): then nothing is
-    /// pasted, by any path.
-    nonisolated private static func isRefused(pid: pid_t) -> Bool {
-        AppTrust.isTrustedForAllApps() == false
-            && AXElement.application(pid).copy(kAXRoleAttribute).0 == .apiDisabled
+    nonisolated private static func answers(pid: pid_t) -> Bool {
+        AXElement.application(pid).copy(kAXRoleAttribute).0 == .success
     }
 
     /// Looks through the menu bar for the item bound to Command+V and presses it.
